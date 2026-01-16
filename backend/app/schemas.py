@@ -12,17 +12,19 @@ class User(UserBase):
     created_at: datetime
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 class AttendanceBase(BaseModel):
     user_id: int
+    latitude: float | None = None
+    longitude: float | None = None
 
 class Attendance(AttendanceBase):
     id: int
     timestamp: datetime
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 class AdminBase(BaseModel):
     username: str
@@ -38,4 +40,4 @@ class Admin(AdminBase):
     created_at: datetime
 
     class Config:
-        orm_mode = True
+        from_attributes = True

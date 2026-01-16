@@ -62,7 +62,42 @@ const Login = () => {
         }
 
         try {
-            const data = await loginUser(frames);
+            // Get location with strict anti-mocking checks
+            let lat = null, lon = null;
+            try {
+                // 1. Automation Check: Blocks Selenium/Puppeteer and many browser extensions
+                if (navigator.webdriver) {
+                    setStatus('error');
+                    setMessage("Security error: Automated browser detected. Please use a physical mobile device.");
+                    return;
+                }
+
+                const pos = await new Promise((resolve, reject) => {
+                    navigator.geolocation.getCurrentPosition(resolve, reject, {
+                        enableHighAccuracy: true,
+                        timeout: 5000,
+                        maximumAge: 0
+                    });
+                });
+
+                // 2. Accuracy Check: Mocking tools often provide "perfect" accuracy (exactly 0, 1, or 5).
+                // Real GPS outdoors is almost never exactly an integer and usually > 5m in cities.
+                if (pos.coords.accuracy <= 1) {
+                    setStatus('error');
+                    setMessage("Security error: Suspiciously high accuracy detected. Please disable GPS spoofing.");
+                    return;
+                }
+
+                lat = pos.coords.latitude;
+                lon = pos.coords.longitude;
+            } catch (err) {
+                console.warn("Location access denied or failed", err);
+                setStatus('error');
+                setMessage("Attendance blocked: Location access is mandatory to verify you are at Reva University.");
+                return;
+            }
+
+            const data = await loginUser(frames, lat, lon);
             if (data.status === 'success') {
                 setStatus('success');
                 setMessage(`Welcome, ${data.user}! Similarity: ${data.similarity.toFixed(2)}`);

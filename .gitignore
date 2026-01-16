@@ -34,5 +34,14 @@ frontend/.vite/
 .DS_Store
 Thumbs.db
 
+# Models & Large Binaries
+*.dat
+*.pt
+*.pth
+*.zip
+*.onnx
+backend/app/shape_predictor_68_face_landmarks.dat
+
 # Logs
 *.log
+audits/

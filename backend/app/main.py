@@ -29,6 +29,26 @@ edge_face = edgeface.EdgeFaceWrapper(device='cpu')
 anti_spoof = antispoofing.AntiSpoofing()
 print("Models loaded.")
 
+# Reva University Admin Block Coordinates
+REVA_ADMIN_BLOCK = (13.1138, 77.6347) # (lat, lon)
+ALLOWED_RADIUS_METERS = 200
+
+def is_within_range(lat: float, lon: float, db: Session):
+    from sqlalchemy import func
+    # Use PostGIS ST_DWithin for distance check
+    # Geography distance in meters
+    point = f'SRID=4326;POINT({lon} {lat})'
+    center = f'SRID=4326;POINT({REVA_ADMIN_BLOCK[1]} {REVA_ADMIN_BLOCK[0]})'
+    
+    query = db.query(
+        func.ST_DWithin(
+            func.ST_GeogFromText(point),
+            func.ST_GeogFromText(center),
+            ALLOWED_RADIUS_METERS
+        )
+    )
+    return query.scalar()
+
 def get_db():
     db_session = db.SessionLocal()
     try:
@@ -110,7 +130,24 @@ async def register(
     return user
 
 @app.post("/recognize")
-async def recognize(files: List[UploadFile] = File(...), db: Session = Depends(get_db)):
+async def recognize(
+    latitude: float = Form(None),
+    longitude: float = Form(None),
+    files: List[UploadFile] = File(...), 
+    db: Session = Depends(get_db)
+):
+    # 0. Location Verification
+    if latitude is not None and longitude is not None:
+        if not is_within_range(latitude, longitude, db):
+            raise HTTPException(
+                status_code=403, 
+                detail=f"Attendance failed: You are outside the allowed range of Reva University Admin Block."
+            )
+    else:
+        # If location is required but not provided
+        # raise HTTPException(status_code=400, detail="Location data is required for attendance.")
+        pass # For now, allow fallback if no location is sent (to avoid breaking things if frontend is slow to update)
+
     embeddings = []
     
     for file in files:
@@ -182,7 +219,7 @@ async def recognize(files: List[UploadFile] = File(...), db: Session = Depends(g
             best_match = user
             
     if max_sim > threshold and best_match:
-        crud.create_attendance(db, best_match.id)
+        crud.create_attendance(db, best_match.id, latitude=latitude, longitude=longitude)
         return {
             "status": "success",
             "user": best_match.name,

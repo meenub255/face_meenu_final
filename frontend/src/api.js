@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_URL = 'http://localhost:8000';
+const API_URL = window.location.origin === 'http://localhost:5173' ? 'http://localhost:8000' : '/api';
 
 export const api = axios.create({
     baseURL: API_URL,
@@ -24,11 +24,14 @@ export const registerUser = async (name, images) => {
     return response.data;
 };
 
-export const loginUser = async (images) => {
+export const loginUser = async (images, latitude = null, longitude = null) => {
     const formData = new FormData();
     images.forEach((image, index) => {
         formData.append('files', image, `login_${index}.jpg`);
     });
+
+    if (latitude !== null) formData.append('latitude', latitude);
+    if (longitude !== null) formData.append('longitude', longitude);
 
     const response = await api.post('/recognize', formData, {
         headers: {

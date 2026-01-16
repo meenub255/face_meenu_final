@@ -1,5 +1,6 @@
 from sqlalchemy import Column, Integer, String, DateTime, PickleType
 from pgvector.sqlalchemy import Vector
+from geoalchemy2 import Geometry
 from .db import Base
 import datetime
 
@@ -27,3 +28,4 @@ class Attendance(Base):
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, index=True)
     timestamp = Column(DateTime, default=datetime.datetime.utcnow)
+    location_geom = Column(Geometry(geometry_type='POINT', srid=4326))

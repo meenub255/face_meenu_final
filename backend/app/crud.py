@@ -20,8 +20,16 @@ def create_user(db: Session, user: schemas.UserCreate, embedding):
     db.refresh(db_user)
     return db_user
 
-def create_attendance(db: Session, user_id: int):
-    db_attendance = models.Attendance(user_id=user_id)
+def create_attendance(db: Session, user_id: int, latitude: float = None, longitude: float = None):
+    location_geom = None
+    if latitude is not None and longitude is not None:
+        # Use WKT for simplicity with GeoAlchemy2 or direct spatial expression
+        location_geom = f'POINT({longitude} {latitude})'
+    
+    db_attendance = models.Attendance(
+        user_id=user_id, 
+        location_geom=location_geom
+    )
     db.add(db_attendance)
     db.commit()
     db.refresh(db_attendance)
